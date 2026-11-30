@@ -1,247 +1,144 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
-import { Property } from "./interface/property.interface.js";
-import { v4 as uuidv4 } from 'uuid';
-import { CreatePropertyDto } from "./dto/create-property.dto.js";
-import { UpdatePropertyDto } from "./dto/update-property.dto.js";
-import { PropertyQueryDto } from "./dto/property-query.dto.js";
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+
+import { Property as PropertyEntity } from './property.entity.js';
+import { CreatePropertyDto } from './dto/create-property.dto.js';
+import { UpdatePropertyDto } from './dto/update-property.dto.js';
+import { PropertyQueryDto } from './dto/property-query.dto.js';
+import { User } from '../user/user.entity.js';
 
 @Injectable()
 export class PropertyService {
-    private readonly properties: Property[] = [
-        {
-            id: "111",
-            name: "Piyush flat",
-            type: "Individual Flat",
-            bedrooms: 2,
-            city: 'Delhi',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '222',
-            rent: 20000
-        },
-        {
-            id: "222",
-            name: "Ritik flat",
-            type: "Individual Flat",
-            bedrooms: 1,
-            city: 'Gurgaon',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '444',
-            rent: 23000
-        },
-        {
-            id: "333",
-            name: "Preeti flat",
-            type: "Individual Flat",
-            bedrooms: 4,
-            city: 'Gurgaon',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '444',
-            rent: 27000
-        }, {
-            id: "444",
-            name: "Shivam flat",
-            type: "Individual Flat",
-            bedrooms: 2,
-            city: 'Gurgaon',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '444',
-            rent: 22000
-        },
-        {
-            id: "555",
-            name: "Piyush flat",
-            type: "Individual Flat",
-            bedrooms: 2,
-            city: 'Delhi',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '222',
-            rent: 29000
-        },
-        {
-            id: "666",
-            name: "Ritik flat",
-            type: "Individual Flat",
-            bedrooms: 1,
-            city: 'Gurgaon',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '444',
-            rent: 23700
-        },
-        {
-            id: "777",
-            name: "Preeti flat",
-            type: "Individual Flat",
-            bedrooms: 4,
-            city: 'Gurgaon',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '444',
-            rent: 30000
-        }, {
-            id: "888",
-            name: "Shivam flat",
-            type: "Individual Flat",
-            bedrooms: 2,
-            city: 'Gurgaon',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '444',
-            rent: 12000
-        }, {
-            id: "999",
-            name: "Piyush flat",
-            type: "Individual Flat",
-            bedrooms: 2,
-            city: 'Delhi',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '222',
-            rent: 25000
-        },
-        {
-            id: "1000",
-            name: "Ritik flat",
-            type: "Individual Flat",
-            bedrooms: 1,
-            city: 'Gurgaon',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '444',
-            rent: 29000
-        },
-        {
-            id: "1100",
-            name: "Preeti flat",
-            type: "Individual Flat",
-            bedrooms: 4,
-            city: 'Gurgaon',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '444',
-            rent: 35000
-        }, {
-            id: "1200",
-            name: "Shivam flat",
-            type: "Individual Flat",
-            bedrooms: 2,
-            city: 'Gurgaon',
-            locality: 'IFFCO chowk',
-            available: true,
-            ownerId: '444',
-            rent: 37000
-        }
-    ]
+  constructor(
+    @InjectRepository(PropertyEntity)
+    private readonly propertyRepository: Repository<PropertyEntity>,
+  ) {}
 
-    getAllProperties(query: PropertyQueryDto) {
-        let filteredProperties = this.properties;
-        const { city, bedrooms, maxRent, locality, type, minRent, sortBy, order, page, limit } = query;
-        let startingIndex = 0
+  // GET /properties
+  async getAllProperties(query: PropertyQueryDto) {
+    const {
+      city,
+      locality,
+      bedrooms,
+      minRent,
+      maxRent,
+      type,
+      sortBy,
+      order,
+      page = 1,
+      limit = 10,
+    } = query;
 
+    const queryBuilder = this.propertyRepository
+      .createQueryBuilder('property');
 
-        startingIndex = (page - 1) * limit
-
-
-
-        if (city) {
-            filteredProperties = filteredProperties.filter(
-                prop => prop.city.toLowerCase() === city.toLowerCase()
-            );
-        }
-
-        if (bedrooms) {
-            filteredProperties = filteredProperties.filter(
-                prop => prop.bedrooms === bedrooms
-            );
-        }
-
-        if (maxRent) {
-            filteredProperties = filteredProperties.filter(
-                prop => prop.rent <= maxRent
-            );
-        }
-
-        if (locality) {
-            filteredProperties = filteredProperties.filter(
-                prop => prop.locality.toLowerCase().includes(locality.toLowerCase())
-            );
-        }
-
-        if (type) {
-            filteredProperties = filteredProperties.filter(
-                prop => prop.type.toLowerCase() === type.toLowerCase()
-            );
-        }
-
-        if (minRent) {
-            filteredProperties = filteredProperties.filter(
-                prop => prop.rent >= minRent
-            );
-        }
-
-        const filteredSortedProperties = [...filteredProperties]
-        if (sortBy) {
-            if (order && order === 'desc') {
-                filteredSortedProperties.sort((a, b) => b.rent - a.rent)
-            } else {
-                filteredSortedProperties.sort((a, b) => a.rent - b.rent)
-            }
-        }
-
-        const propertiesToReturn = filteredSortedProperties.slice(startingIndex, startingIndex + limit)
-
-        return {
-            data: propertiesToReturn,
-            "pagination": {
-                "page": page,
-                "limit": limit,
-                "total": filteredSortedProperties.length
-            }
-        };
+    // Filtering
+    if (city) {
+      queryBuilder.andWhere('LOWER(property.city) = LOWER(:city)', {
+        city,
+      });
     }
 
-    getProperty(id: string) {
-        let property: Property | undefined = this.properties.find(prop => {
-            return prop.id === id
-        })
-        if (!property) {
-            throw new NotFoundException('Property not found');
-        }
-
-        return property;
+    if (locality) {
+      queryBuilder.andWhere('LOWER(property.locality) LIKE LOWER(:locality)', {
+        locality: `%${locality}%`,
+      });
     }
 
-    addProperty(data: CreatePropertyDto) {
-        const id = uuidv4();
-
-        const dataToAdd: Property = { ...data, id }
-        this.properties.push(dataToAdd)
-        return dataToAdd
+    if (bedrooms !== undefined) {
+      queryBuilder.andWhere('property.bedrooms = :bedrooms', {
+        bedrooms,
+      });
     }
 
-    updateProperty(id: string, body: UpdatePropertyDto) {
-        const propertyToUpdateIndex = this.properties.findIndex(prop => prop.id === id)
-        if (propertyToUpdateIndex === -1) {
-            throw new NotFoundException('Property not found');
-        }
-        const updatedProperty = { ...this.properties[propertyToUpdateIndex], ...body }
-        this.properties[propertyToUpdateIndex] = updatedProperty
-        return updatedProperty
+    if (minRent !== undefined) {
+      queryBuilder.andWhere('property.rent >= :minRent', {
+        minRent,
+      });
     }
 
-    deleteProperty(id: string) {
-        const propertyToDeleteIndex = this.properties.findIndex(prop => prop.id === id)
-        if (propertyToDeleteIndex === -1) {
-            throw new NotFoundException('Property not found');
-        }
-        this.properties.splice(propertyToDeleteIndex, 1)
-        return
+    if (maxRent !== undefined) {
+      queryBuilder.andWhere('property.rent <= :maxRent', {
+        maxRent,
+      });
     }
 
+    if (type) {
+      queryBuilder.andWhere('LOWER(property.type) = LOWER(:type)', {
+        type,
+      });
+    }
 
+    // Sorting
+    if (sortBy === 'rent') {
+      const sortOrder = order?.toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+      queryBuilder.orderBy('property.rent', sortOrder);
+    }
+
+    // Pagination
+    const currentPage = Number(page);
+    const pageSize = Number(limit);
+    const skip = (currentPage - 1) * pageSize;
+
+    queryBuilder.skip(skip).take(pageSize);
+
+    const [data, total] = await queryBuilder.getManyAndCount();
+
+    return {
+      data,
+      pagination: {
+        page: currentPage,
+        limit: pageSize,
+        total,
+      },
+    };
+  }
+
+  // GET /properties/:id
+  async getProperty(id: string) {
+    const property = await this.propertyRepository.findOneBy({ id });
+
+    if (!property) {
+      throw new NotFoundException('Property not found');
+    }
+
+    return property;
+  }
+
+  // POST /properties
+  async addProperty(data: CreatePropertyDto) {
+    const { ownerId, ...propertyData } = data;
+
+    const property = this.propertyRepository.create({
+      ...propertyData,
+      owner: { id: ownerId } as User,
+    });
+
+    return this.propertyRepository.save(property);
+  }
+
+  // PATCH /properties/:id
+  async updateProperty(id: string, body: UpdatePropertyDto) {
+    const property = await this.getProperty(id);
+
+    const { ownerId, ...propertyData } = body;
+
+    Object.assign(property, propertyData);
+
+    if (ownerId !== undefined) {
+      property.owner = { id: ownerId } as User;
+    }
+
+    return this.propertyRepository.save(property);
+  }
+
+  // DELETE /properties/:id
+  async deleteProperty(id: string): Promise<void> {
+    const result = await this.propertyRepository.delete(id);
+
+    if (result.affected === 0) {
+      throw new NotFoundException('Property not found');
+    }
+  }
 }

@@ -2,6 +2,7 @@
 import 'reflect-metadata';
 import { DataSource } from 'typeorm';
 import { User } from './user/user.entity.js';
+import { Property } from './property/property.entity.js';
 
 export const AppDataSource = new DataSource({
   type: 'postgres',
@@ -10,7 +11,7 @@ export const AppDataSource = new DataSource({
   username: 'piyush',
   password: '',
   database: 'flat_hunt',
-  entities: [User],
+  entities: [User, Property],
   migrations: ['src/migrations/*.ts'],
   synchronize: false,
 });
