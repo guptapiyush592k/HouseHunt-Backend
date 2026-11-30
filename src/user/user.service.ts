@@ -57,4 +57,12 @@ import {
         email: user.email,
       };
     }
+
+    async findByEmailForAuth(email: string) {
+      return this.userRepository
+        .createQueryBuilder('user')
+        .addSelect('user.passwordHash')
+        .where('user.email = :email', { email })
+        .getOne();
+    }
   }
