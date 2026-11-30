@@ -142,26 +142,62 @@ export class PropertyService {
     id: string,
     body: UpdatePropertyDto,
     userId: string,
-  ) {
+) {
+    // Step 1: Find property along with its owner
     const property = await this.propertyRepository.findOne({
-      where: { id },
-      relations: { owner: true },
+        where: { id },
+        relations: { owner: true },
     });
 
+    // Step 2: Check whether property exists
     if (!property) {
-      throw new NotFoundException('Property not found');
+        throw new NotFoundException('Property not found');
     }
 
+    // Step 3: Verify property ownership
     if (property.owner?.id !== userId) {
-      throw new ForbiddenException(
-        'You are not allowed to update this property',
-      );
+        throw new ForbiddenException(
+            'You are not allowed to update this property',
+        );
     }
 
-    Object.assign(property, body);
+    // Step 4: Prepare only allowed fields for update
+    const updates: Partial<PropertyEntity> = {};
+
+    if (body.name !== undefined) {
+        updates.name = body.name;
+    }
+
+    if (body.type !== undefined) {
+        updates.type = body.type;
+    }
+
+    if (body.bedrooms !== undefined) {
+        updates.bedrooms = body.bedrooms;
+    }
+
+    if (body.city !== undefined) {
+        updates.city = body.city;
+    }
+
+    if (body.locality !== undefined) {
+        updates.locality = body.locality;
+    }
+
+    if (body.rent !== undefined) {
+        updates.rent = body.rent;
+    }
+
+    if (body.available !== undefined) {
+        updates.available = body.available;
+    }
+
+    // Step 5: Apply updates and save to database
+    Object.assign(property, updates);
 
     return this.propertyRepository.save(property);
-  }
+}
+
 
   // DELETE /properties/:id
   async deleteProperty(
