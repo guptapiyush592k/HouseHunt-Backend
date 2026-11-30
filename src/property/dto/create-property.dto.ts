@@ -27,10 +27,6 @@ export class CreatePropertyDto {
     @IsNotEmpty()
     locality: string;
 
-    @IsString()
-    @IsNotEmpty()
-    ownerId: string;
-
     @IsNumber()
     @Min(1)
     rent: number;

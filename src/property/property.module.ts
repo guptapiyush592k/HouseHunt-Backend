@@ -1,19 +1,27 @@
+
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+
 import { PropertyController } from './propert.controller.js';
 import { PropertyService } from './property.service.js';
-import { LoggerMiddleware } from '../common/middleware/logger.middleware.js';
-import { TypeOrmModule } from '@nestjs/typeorm';
 import { Property } from './property.entity.js';
 
+import { LoggerMiddleware } from '../common/middleware/logger.middleware.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+
 @Module({
-    imports: [TypeOrmModule.forFeature([Property])],
-    exports: [],
+    imports: [
+        TypeOrmModule.forFeature([Property]),
+        AuthModule,
+    ],
     controllers: [PropertyController],
-    providers: [PropertyService],
+    providers: [PropertyService, JwtAuthGuard],
 })
 export class PropertyModule implements NestModule {
     configure(consumer: MiddlewareConsumer) {
-        consumer.apply(LoggerMiddleware).forRoutes(PropertyController)
-
+        consumer
+            .apply(LoggerMiddleware)
+            .forRoutes(PropertyController);
     }
 }
