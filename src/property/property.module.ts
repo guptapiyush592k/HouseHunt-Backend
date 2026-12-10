@@ -1,7 +1,7 @@
 
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-
+import { PropertyRepository } from './property.repository.js';
 import { PropertyController } from './propert.controller.js';
 import { PropertyService } from './property.service.js';
 import { Property } from './property.entity.js';
@@ -16,7 +16,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
         AuthModule,
     ],
     controllers: [PropertyController],
-    providers: [PropertyService, JwtAuthGuard],
+    providers: [PropertyService, PropertyRepository, JwtAuthGuard],
 })
 export class PropertyModule implements NestModule {
     configure(consumer: MiddlewareConsumer) {
